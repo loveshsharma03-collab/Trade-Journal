@@ -4,12 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; object-src 'none'; base-uri 'none'">
-<title>Trading Journal · MT5</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'none'">
+<title>Trading Journal</title>
 <link rel="stylesheet" href="./style.css">
 <script type="module" src="./journal.mjs"></script>
+<link rel="stylesheet" href="./workspace.css"><script type="module" src="./workspace.mjs"></script>
 </head>
-<body>
+<body><div id="workspace"></div><div id="broker-view" hidden>
 <header>
   <div><span class="brand">TRADING JOURNAL</span><h1>MT5 desk</h1></div>
   <div class="actions">
@@ -56,5 +57,5 @@
     <button type="submit">Save review</button>
   </form>
 </dialog>
-</body>
+</div></body>
 </html>
