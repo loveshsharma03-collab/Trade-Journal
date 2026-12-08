@@ -7,12 +7,34 @@ const money=n=>Number(n).toFixed(2), sum=a=>a.reduce((s,t)=>s+Number(t.pnl||0),0
 function save(){try{localStorage.setItem(key,JSON.stringify(db));document.querySelector('#ws-status').textContent='Saved on this device';scheduleCloud();return true}catch(e){alert('Storage failed. Export a backup before closing.');return false}}
 
 let cloudToken='', cloudSha=null, cloudBase='', cloudBusy=false, cloudTimer, cloudReady=false;
-const cloudUrl='https://api.github.com/repos/loveshsharma03-collab/Trade-Journal-Data/contents/journal.json';
+const cloudRepo='https://api.github.com/repos/loveshsharma03-collab/Trade-Journal-Data';
+const cloudUrl=cloudRepo+'/contents/journal.json';
 function cloudStatus(s){let el=document.querySelector('#cloud-status');if(el)el.textContent=s;let nav=document.querySelector('#ws-status');if(nav)nav.textContent=s;}
-async function cloudRequest(method='GET',body){let r=await fetch(cloudUrl,{method,headers:{Authorization:'Bearer '+cloudToken,Accept:'application/vnd.github+json','Content-Type':'application/json'},...(body?{body:JSON.stringify(body)}:{})});if(r.status===404&&method==='GET')return null;if(!r.ok)throw Error('GitHub request failed ('+r.status+'). Check token permissions or reconnect.');return r.json();}
+async function cloudRequest(method='GET',body){
+  const r=await fetch(cloudUrl,{
+    method, cache:'no-store', redirect:'error',
+    headers:{Authorization:'Bearer '+cloudToken,Accept:method==='GET'?'application/vnd.github.object+json':'application/vnd.github+json',...(body?{'Content-Type':'application/json'}:{})},
+    ...(body?{body:JSON.stringify(body)}:{})
+  });
+  if(r.status===404&&method==='GET')return null;
+  if(!r.ok)throw Error('GitHub request failed ('+r.status+'). Check token permissions or reconnect.');
+  const data=await r.json();
+  if(method==='GET'&&(data.type!=='file'||!/^[0-9a-f]{40}$/i.test(data.sha||'')))throw Error('GitHub did not return valid journal file metadata.');
+  return data;
+}
+async function readCloudJournal(remote){
+  if(remote.encoding==='base64'&&typeof remote.content==='string'&&remote.content.trim())return JSON.parse(decodeCloud(remote.content));
+  // For larger files GitHub returns metadata without inline bytes. Read the exact revision.
+  const r=await fetch(cloudRepo+'/git/blobs/'+remote.sha,{
+    cache:'no-store', redirect:'error',
+    headers:{Authorization:'Bearer '+cloudToken,Accept:'application/vnd.github.raw+json'}
+  });
+  if(!r.ok)throw Error('Could not download the cloud journal ('+r.status+'). This device was not changed.');
+  return r.json();
+}
 function decodeCloud(s){return new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\s/g,'')),c=>c.charCodeAt(0)))}
 function encodeCloud(s){let a=new TextEncoder().encode(s),out='';for(let i=0;i<a.length;i+=8192)out+=String.fromCharCode(...a.subarray(i,i+8192));return btoa(out)}
-async function connectCloud(){if(cloudBusy)return;let token=document.querySelector('#cloud-token').value.trim();if(!token)return cloudStatus('Enter your private repository token.');cloudToken=token;document.querySelector('#cloud-token').value='';cloudBusy=true;cloudReady=false;try{let check=await fetch('https://api.github.com/repos/loveshsharma03-collab/Trade-Journal-Data',{headers:{Authorization:'Bearer '+cloudToken,Accept:'application/vnd.github+json'}});if(!check.ok||!(await check.json()).private)throw Error('Private repository access could not be verified.');let remote=await cloudRequest();let local=JSON.stringify(db);if(remote){let raw=decodeCloud(remote.content||'');let x=JSON.parse(raw);if(!x.days||!Array.isArray(x.trades)||!Array.isArray(x.flows))throw Error('Invalid cloud journal.');if(local!==JSON.stringify(x)){let empty=!db.trades.length&&!db.flows.length&&!Object.keys(db.days).length;if(!empty&&!confirm('Cloud and local journals differ. Download a local backup first if needed. Replace local journal with cloud version? Cancel keeps both unchanged.'))throw Error('Sync cancelled; both copies preserved.');localStorage.setItem(key,JSON.stringify(x));db=x;}cloudSha=remote.sha;cloudBase=JSON.stringify(db);}else{cloudSha=null;cloudBase='';}cloudReady=true;render();cloudStatus('Connected to private GitHub');}catch(e){cloudToken='';cloudStatus(e.message);}finally{cloudBusy=false;}if(cloudReady&&!cloudSha)await pushCloud();}
+async function connectCloud(){if(cloudBusy)return;let token=document.querySelector('#cloud-token').value.trim();if(!token)return cloudStatus('Enter your private repository token.');cloudToken=token;document.querySelector('#cloud-token').value='';cloudBusy=true;cloudReady=false;try{let check=await fetch(cloudRepo,{cache:'no-store',redirect:'error',headers:{Authorization:'Bearer '+cloudToken,Accept:'application/vnd.github+json'}});if(!check.ok||!(await check.json()).private)throw Error('Private repository access could not be verified.');let remote=await cloudRequest();let local=JSON.stringify(db);if(remote){let x=await readCloudJournal(remote);if(!x||!x.days||!Array.isArray(x.trades)||!Array.isArray(x.flows))throw Error('Invalid cloud journal.');if(local!==JSON.stringify(x)){let empty=!db.trades.length&&!db.flows.length&&!Object.keys(db.days).length;if(!empty&&!confirm('Cloud and local journals differ. Download a local backup first if needed. Replace local journal with cloud version? Cancel keeps both unchanged.'))throw Error('Sync cancelled; both copies preserved.');localStorage.setItem(key,JSON.stringify(x));db=x;}cloudSha=remote.sha;cloudBase=JSON.stringify(db);}else{cloudSha=null;cloudBase='';}cloudReady=true;render();cloudStatus('Connected to private GitHub');}catch(e){cloudToken='';cloudStatus(e.message);}finally{cloudBusy=false;}if(cloudReady&&!cloudSha)await pushCloud();}
 async function pushCloud(){if(!cloudReady||cloudBusy)return;let snapshot=JSON.stringify(db);if(snapshot===cloudBase)return;cloudBusy=true;try{let remote=await cloudRequest();if((remote?.sha||null)!==cloudSha){cloudReady=false;throw Error('Cloud changed on another device. Local copy preserved; export backup and reconnect.');}let result=await cloudRequest('PUT',{message:'Save private trading journal',content:encodeCloud(snapshot),...(cloudSha?{sha:cloudSha}:{})});cloudSha=result.content.sha;cloudBase=snapshot;cloudStatus('Saved to private GitHub');}catch(e){cloudStatus(e.message);return;}finally{cloudBusy=false;}if(JSON.stringify(db)!==cloudBase)scheduleCloud();}
 function scheduleCloud(){if(!cloudReady)return;clearTimeout(cloudTimer);cloudTimer=setTimeout(pushCloud,1500);}
 
