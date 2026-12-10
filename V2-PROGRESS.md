@@ -10,7 +10,7 @@
 |---|---|---|
 | 0. Repository and release isolation | Done | Existing live URL and private storage stay unchanged. |
 | 1. Visual and XM foundations | In progress | Approved logo, palette and motto wired into the current UI; theme control only in Settings. Batch import, original chronology, fee metadata, and duplicate protection are tested. Full navigation, icon variants, login and visual browser review remain. |
-| 2. Journal and dedicated calendar review | Pending | All trade fields, manual edits, captions and multiple photos; independent day routes; separate opening and realized dates; account and instrument filters. |
+| 2. Journal and dedicated calendar review | In progress | All trade fields, manual edits, captions and multiple photos; independent day routes; separate opening and realized dates; account and instrument filters. |
 | 3. Accounts and calculation engine | In progress | Per-account currency and balances, verified charges and transaction reconciliation. Test rounding, cash flows, zero denominators, and overnight trades; do not combine unknown currency or count costs twice. |
 | 4. Dashboard, analytics, strategies and psychology | Pending | Nine-section navigation, filtered period metrics, goals, source-linked discipline review and accessible charts. |
 | 5. Reports, secure sync and PWA | Pending | Export/restore, private attachment storage, conflicts, reports, responsive layouts and offline. AI and authentication need a configured private backend; never expose provider or GitHub credentials in source or pretend an unconfigured service works. |
@@ -23,3 +23,6 @@
 
 ## Ledger foundation verification
 - Eight synthetic tests cover exact monetary sums, separate currency grouping, charges, balance reconciliation, returns, drawdown, and break-even/zero cases. The account forms and reporting UI are not connected to this module yet.
+
+## Calendar and Daily Review verification
+- The calendar has month navigation and account/instrument filtering. Date clicks open a separate, linkable day view with expandable trade cards. Open-day records and close-day realized totals remain distinct. Missing currency/basis stays unclassified. Starting/ending balance and returns await account-ledger integration; multiple attachments and heatmap remain pending.

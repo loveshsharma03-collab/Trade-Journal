@@ -4,7 +4,10 @@ import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 import {parseXM,parseXMTrades,findXMDuplicate} from '../docs/xm-parser.mjs';
 
-const source=readFileSync(new URL('../docs/workspace.mjs',import.meta.url),'utf8').replace(/^import .*\n/,'');
+import {validDay,shiftMonth} from '../docs/v2-calendar.mjs';
+import {monthView,reviewView} from '../docs/v2-calendar-view.mjs';
+
+const source=readFileSync(new URL('../docs/workspace.mjs',import.meta.url),'utf8').replace(/^import .*\n/gm,'');
 const key='trade-workspace-v1';
 const input=(ticket,opened='03/08/26, 11:49:00')=>`Ticket: ${ticket}
 Instrument: XAUUSD
@@ -28,7 +31,7 @@ function boot(){
    get(k){return this.values[k]??null}
    getAll(k){return this.values[k]===undefined?[]:[this.values[k]]}
  }
- runInNewContext(source,{document,localStorage,parseXM,parseXMTrades,findXMDuplicate,crypto,confirm:()=>true,alert:s=>alerts.push(s),FormData:MockFormData});
+ runInNewContext(source,{document,localStorage,parseXM,parseXMTrades,findXMDuplicate,validDay,shiftMonth,monthView,reviewView,crypto,confirm:()=>true,alert:s=>alerts.push(s),FormData:MockFormData});
  return {node,alerts,saved:()=>JSON.parse(storage.get(key)),theme:()=>document.documentElement.dataset.theme,
    click:dataset=>handlers.click({target:{closest:()=>({dataset})}}),submit:values=>handlers.submit({target:{id:'trade',values},preventDefault(){}})};
 }
@@ -74,4 +77,18 @@ test('approved branding is rendered and the theme switch is in Settings only',()
  app.click({page:'Dashboard'});
  assert.doesNotMatch(app.node('#ws-content').innerHTML,/data-action="theme"/);
  assert.doesNotMatch(app.node('#ws-content').innerHTML,/>Black<|>Gold<|>Profit<|>Loss</);
+});
+
+
+test('clicking a calendar date opens a separate Daily Trade Review, preserving Edit',()=>{
+ const app=boot();
+ app.node('#quick-xm').value=input('900001');app.click({action:'quick-import'});
+ app.click({page:'Calendar'});
+ assert.match(app.node('#ws-content').innerHTML,/data-day="2026-08-03"/);
+ app.click({day:'2026-08-03'});
+ assert.match(app.node('#workspace').innerHTML,/<h1>Daily Trade Review<\/h1>/);
+ assert.match(app.node('#ws-content').innerHTML,/11:49 AM/);
+ assert.doesNotMatch(app.node('#ws-content').innerHTML,/id="quick-xm"/);
+ app.click({edit:app.saved().trades[0].id});
+ assert.match(app.node('#ws-content').innerHTML,/Edit trade/);
 });
