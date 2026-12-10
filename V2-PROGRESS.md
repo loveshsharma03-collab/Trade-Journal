@@ -11,7 +11,7 @@
 | 0. Repository and release isolation | Done | Existing live URL and private storage stay unchanged. |
 | 1. Visual and XM foundations | In progress | Approved logo, palette and motto wired into the current UI; theme control only in Settings. Batch import, original chronology, fee metadata, and duplicate protection are tested. Full navigation, icon variants, login and visual browser review remain. |
 | 2. Journal and dedicated calendar review | Pending | All trade fields, manual edits, captions and multiple photos; independent day routes; separate opening and realized dates; account and instrument filters. |
-| 3. Accounts and calculation engine | Pending | Per-account currency and balances, verified charges and transaction reconciliation. Test rounding, cash flows, zero denominators, and overnight trades; do not combine unknown currency or count costs twice. |
+| 3. Accounts and calculation engine | In progress | Per-account currency and balances, verified charges and transaction reconciliation. Test rounding, cash flows, zero denominators, and overnight trades; do not combine unknown currency or count costs twice. |
 | 4. Dashboard, analytics, strategies and psychology | Pending | Nine-section navigation, filtered period metrics, goals, source-linked discipline review and accessible charts. |
 | 5. Reports, secure sync and PWA | Pending | Export/restore, private attachment storage, conflicts, reports, responsive layouts and offline. AI and authentication need a configured private backend; never expose provider or GitHub credentials in source or pretend an unconfigured service works. |
 | 6. Release gate | Pending | Run desktop and mobile checks plus synthetic migration and cross-device testing; send preview for approval before any production change. |
@@ -20,3 +20,6 @@
 - `node --test tests/*.test.mjs` tests both parser output and app event handlers against synthetic snapshots, plus the original finance tests.
 - `python3 -m unittest discover -s tests -p 'test_*.py'` covers the existing MT5 functionality.
 - The UI event tests simulate browser APIs. They do not establish real Safari/Chrome rendering, mobile interaction, or live sync.
+
+## Ledger foundation verification
+- Eight synthetic tests cover exact monetary sums, separate currency grouping, charges, balance reconciliation, returns, drawdown, and break-even/zero cases. The account forms and reporting UI are not connected to this module yet.
