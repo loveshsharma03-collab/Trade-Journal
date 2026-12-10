@@ -12,7 +12,7 @@
 | 1. Visual and XM foundations | In progress | Approved logo, palette and motto wired into the current UI; theme control only in Settings. Batch import, original chronology, fee metadata, and duplicate protection are tested. Full navigation, icon variants, login and visual browser review remain. |
 | 2. Journal and dedicated calendar review | In progress | All trade fields, manual edits, captions and multiple photos; independent day routes; separate opening and realized dates; account and instrument filters. |
 | 3. Accounts and calculation engine | In progress | Per-account currency and balances, verified charges and transaction reconciliation. Test rounding, cash flows, zero denominators, and overnight trades; do not combine unknown currency or count costs twice. |
-| 4. Dashboard, analytics, strategies and psychology | Pending | Nine-section navigation, filtered period metrics, goals, source-linked discipline review and accessible charts. |
+| 4. Dashboard, analytics, strategies and psychology | In progress | Nine-section navigation, filtered period metrics, goals, source-linked discipline review and accessible charts. |
 | 5. Reports, secure sync and PWA | Pending | Export/restore, private attachment storage, conflicts, reports, responsive layouts and offline. AI and authentication need a configured private backend; never expose provider or GitHub credentials in source or pretend an unconfigured service works. |
 | 6. Release gate | Pending | Run desktop and mobile checks plus synthetic migration and cross-device testing; send preview for approval before any production change. |
 
@@ -32,3 +32,8 @@
 - Quick XM Import can attach trades to an account. Net P&L uses an explicitly selected basis; historical or unverified rows are not summed with known values. Dashboard period totals use realized dates and are separated by currency.
 - Daily Trade Review now shows starting balance, ending balance and return when one broker account is selected and the ledger is complete. Tested with an overnight trade, deposits, unknown P&L, and a transfer containing fees.
 - Remaining in this stage: actual broker-statement reconciliation, detailed history filters and editing, and broker logo assets. No production changes.
+
+## Analytics and nine-section navigation
+- Added the nine requested primary sections; existing tools remain available under Settings or Trade Journal. Mobile primary navigation provides Home, Calendar, Journal, Analytics and More.
+- Period and filters operate on realized dates. Currency-separated metrics, strategy/instrument/session/behavior breakdowns, risk and grades, basic saved goals, and period CSV export work. Account balances and cash flows remain account-wide when trade-level filters are active.
+- Still pending: advanced dashboard customization, strategy management and versions, psychological diary and insights backend, richer report exports, and browser/device verification.

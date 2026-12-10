@@ -10,6 +10,9 @@ import {monthView,reviewView} from '../docs/v2-calendar-view.mjs';
 import {makeAccount,makeLedgerEntry} from '../docs/v2-accounts.mjs';
 import {accountsView,accountFields,basisField} from '../docs/v2-accounts-view.mjs';
 
+import {analyticsView} from '../docs/v2-analytics-view.mjs';
+import {TABS,periodRange,movePeriod,selectAnalytics,metricsByCurrency,periodCsv} from '../docs/v2-analytics.mjs';
+
 const source=readFileSync(new URL('../docs/workspace.mjs',import.meta.url),'utf8').replace(/^import .*\n/gm,'');
 const key='trade-workspace-v1';
 const input=(ticket,opened='03/08/26, 11:49:00')=>`Ticket: ${ticket}
@@ -34,7 +37,7 @@ function boot(){
    get(k){return this.values[k]??null}
    getAll(k){return this.values[k]===undefined?[]:[this.values[k]]}
  }
- runInNewContext(source,{document,localStorage,parseXM,parseXMTrades,findXMDuplicate,validDay,shiftMonth,settlementDay,settledTotals,monthView,reviewView,makeAccount,makeLedgerEntry,accountsView,accountFields,basisField,crypto,confirm:()=>true,alert:s=>alerts.push(s),FormData:MockFormData});
+ runInNewContext(source,{document,localStorage,parseXM,parseXMTrades,findXMDuplicate,validDay,shiftMonth,settlementDay,settledTotals,monthView,reviewView,makeAccount,makeLedgerEntry,accountsView,accountFields,basisField,analyticsView,TABS,periodRange,movePeriod,selectAnalytics,metricsByCurrency,periodCsv,crypto,confirm:()=>true,alert:s=>alerts.push(s),FormData:MockFormData});
  return {node,alerts,saved:()=>JSON.parse(storage.get(key)),theme:()=>document.documentElement.dataset.theme,
    click:dataset=>handlers.click({target:{closest:()=>({dataset})}}),submit:(values,id='trade')=>handlers.submit({target:{id,values},preventDefault(){}})};
 }
@@ -109,4 +112,16 @@ test('accounts and posted funding save through the app; net trades attach to the
  assert.equal(app.saved().trades[0].accountId,a.id);
  assert.equal(app.saved().trades[0].pnlBasis,'net');
  app.click({page:'Accounts'});assert.match(app.node('#ws-content').innerHTML,/USD 160/);
+});
+
+test('analytics and goal controls work through the workspace with nine primary sections',async()=>{
+ const app=boot();
+ const expected=['Dashboard','Accounts','Trade Journal','Trading Calendar','Performance Analytics','Strategies','Trading Psychology','Reports','Settings'];
+ const nav=app.node('#workspace').innerHTML.split('class="desktop-nav"')[1].split('class="mobile-nav"')[0];
+ assert.deepEqual([...nav.matchAll(/>([^<]+)<\/button>/g)].map(t=>t[1]),expected);
+ app.click({page:'Performance Analytics'});app.click({anTab:'Goals & Progress'});
+ await app.submit({title:'Wait for confirmation',category:'Discipline'},'v2-goal');
+ const g=app.saved().goals[0];assert.equal(g.title,'Wait for confirmation');
+ app.click({goalId:g.id});assert.equal(app.saved().goals[0].done,true);
+ app.click({page:'Reports'});assert.match(app.node('#ws-content').innerHTML,/Download CSV summary/);
 });

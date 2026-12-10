@@ -89,3 +89,14 @@ export function accountDaily(account,trades,entries,date){
   if(prior===null)return null;
   return accountPeriod({currency:account.currency,openingBalance:prior,start,end,events});
 }
+
+export function accountRange(account,trades,entries,from,to){
+  dateFrom(from);dateFrom(to);
+  if(from>to||to<account.openingDate)return null;
+  const first=from<account.openingDate?account.openingDate:from;
+  const start=midnight(first),end=midnight(nextDay(to)),events=eventsFor(account,trades,entries);
+  const prior=first===account.openingDate?account.initialCapital:accountPeriod({currency:account.currency,
+    openingBalance:account.initialCapital,start:midnight(account.openingDate),end:start,events}).endingBalance;
+  if(prior===null)return null;
+  return accountPeriod({currency:account.currency,openingBalance:prior,start,end,events});
+}
