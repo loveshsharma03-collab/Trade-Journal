@@ -26,3 +26,9 @@
 
 ## Calendar and Daily Review verification
 - The calendar has month navigation and account/instrument filtering. Date clicks open a separate, linkable day view with expandable trade cards. Open-day records and close-day realized totals remain distinct. Missing currency/basis stays unclassified. Starting/ending balance and returns await account-ledger integration; multiple attachments and heatmap remain pending.
+
+## Broker accounts and funding integration
+- Accounts now saves separate broker profiles with opening capital and currency. Posted deposits, withdrawals and separate fees update the account balance; transfer breakdowns use declared rates and actual account movements, not estimated tariffs.
+- Quick XM Import can attach trades to an account. Net P&L uses an explicitly selected basis; historical or unverified rows are not summed with known values. Dashboard period totals use realized dates and are separated by currency.
+- Daily Trade Review now shows starting balance, ending balance and return when one broker account is selected and the ledger is complete. Tested with an overnight trade, deposits, unknown P&L, and a transfer containing fees.
+- Remaining in this stage: actual broker-statement reconciliation, detailed history filters and editing, and broker logo assets. No production changes.

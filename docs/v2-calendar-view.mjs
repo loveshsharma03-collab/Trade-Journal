@@ -1,4 +1,5 @@
 import {validDay,clockTime,calendarMonth,partitionDay,settledTotals,matchingTrades} from './v2-calendar.mjs';
+import {accountDaily} from './v2-accounts.mjs';
 const html=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const options=(items,selected)=>items.map(([id,label])=>'<option value="'+html(id)+'"'+(id===selected?' selected':'')+'>'+html(label)+'</option>').join('');
 const unique=values=>[...new Set(values.filter(Boolean))].sort();
@@ -15,7 +16,7 @@ function stat(label,value){
 const labelOf=(accounts,id)=>accounts.find(a=>String(a.id)===String(id))?.name||String(id||'');
 export function monthView({date,today,trades,accounts=[],filters={}}){
   if(!validDay(date))return '<p>Choose a valid calendar date.</p>';
-  const accountOptions=unique(trades.map(t=>t.accountId).filter(Boolean).map(String)).map(id=>[id,labelOf(accounts,id)]);
+  const accountOptions=unique([...accounts.map(a=>a.id),...trades.map(t=>t.accountId)].filter(Boolean).map(String)).map(id=>[id,labelOf(accounts,id)]);
   if(trades.some(t=>!t.accountId))accountOptions.push(['unassigned','Unassigned']);
   const list=matchingTrades(trades,filters),v=calendarMonth(list,date,accounts);
   return '<div class="tools calendar-controls"><button data-action="cal-prev">Previous month</button><button data-action="cal-today">Today</button><button data-action="cal-next">Next month</button><label>Month <input id="month" type="month" value="'+html(date.slice(0,7))+'"></label></div>'+
@@ -42,15 +43,20 @@ function card(t,i,{carryIn=false}={}){
     '<details><summary>Trade Screenshots</summary>'+(image?'<img src="'+image+'" alt="Saved chart screenshot" loading="lazy">':'<p>No screenshots yet.</p>')+'</details>'+
     '<p><button data-edit="'+html(t.id)+'">Edit trade</button></p></details>';
 }
-export function reviewView({date,trades,accounts=[],filters={}}){
+export function reviewView({date,trades,accounts=[],ledger=[],filters={}}){
   if(!validDay(date))return '<p>Choose a valid calendar date.</p>';
   const {opened,settled,carryIn}=partitionDay(matchingTrades(trades,filters),date);
   const descriptiveDate=new Intl.DateTimeFormat('en-IN',{dateStyle:'full',timeZone:'UTC'}).format(new Date(date+'T00:00:00Z'));
   const realized=settledTotals(settled,accounts);
+  const account=accounts.find(a=>a.id===filters.account);
+  let balances=null;
+  if(account){try{balances=accountDaily(account,trades,ledger,date);}catch{}}
+  const formatted=amount=>amount!=null?account.currency+' '+amount:account?'Not available':'Choose one broker account';
+  const dailyReturn=balances?.returnPercent!=null?balances.returnPercent.toFixed(2)+'% · '+balances.returnMethod:'Not available';
   return '<div class="tools"><button data-page="Calendar">Back to calendar</button><button data-action="new">Add trade</button></div>'+
     '<dl class="fields panel day-stats">'+stat('Date and day',descriptiveDate)+stat('Number of trades opened',opened.length)+
-    stat('Trading instruments',unique([...opened,...settled].map(t=>t.symbol)).join(', ')||'—')+stat('Ending balance','N/A · account ledger required')+
-    stat('Starting balance','N/A · account ledger required')+'<div><dt>Net realized P&amp;L</dt><dd>'+totalsText(realized)+'</dd></div>'+stat('Daily return','N/A · starting balance required')+'</dl>'+
+    stat('Trading instruments',unique([...opened,...settled].map(t=>t.symbol)).join(', ')||'—')+stat('Ending balance',formatted(balances?.endingBalance))+
+    stat('Starting balance',formatted(balances?.openingBalance))+'<div><dt>Net realized P&amp;L</dt><dd>'+totalsText(realized)+'</dd></div>'+stat('Daily account return',dailyReturn)+'</dl>'+
     '<h2>Trades opened on this date</h2>'+(opened.length?opened.map((t,i)=>card(t,i)).join(''):'<p>No trades were opened on this date.</p>')+
     (carryIn.length?'<h2>Trades closed here, opened on another date</h2>'+carryIn.map((t,i)=>card(t,i,{carryIn:true})).join(''):'');
 }

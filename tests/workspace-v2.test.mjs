@@ -4,8 +4,11 @@ import {readFileSync} from 'node:fs';
 import {runInNewContext} from 'node:vm';
 import {parseXM,parseXMTrades,findXMDuplicate} from '../docs/xm-parser.mjs';
 
-import {validDay,shiftMonth} from '../docs/v2-calendar.mjs';
+import {validDay,shiftMonth,settlementDay,settledTotals} from '../docs/v2-calendar.mjs';
 import {monthView,reviewView} from '../docs/v2-calendar-view.mjs';
+
+import {makeAccount,makeLedgerEntry} from '../docs/v2-accounts.mjs';
+import {accountsView,accountFields,basisField} from '../docs/v2-accounts-view.mjs';
 
 const source=readFileSync(new URL('../docs/workspace.mjs',import.meta.url),'utf8').replace(/^import .*\n/gm,'');
 const key='trade-workspace-v1';
@@ -31,9 +34,9 @@ function boot(){
    get(k){return this.values[k]??null}
    getAll(k){return this.values[k]===undefined?[]:[this.values[k]]}
  }
- runInNewContext(source,{document,localStorage,parseXM,parseXMTrades,findXMDuplicate,validDay,shiftMonth,monthView,reviewView,crypto,confirm:()=>true,alert:s=>alerts.push(s),FormData:MockFormData});
+ runInNewContext(source,{document,localStorage,parseXM,parseXMTrades,findXMDuplicate,validDay,shiftMonth,settlementDay,settledTotals,monthView,reviewView,makeAccount,makeLedgerEntry,accountsView,accountFields,basisField,crypto,confirm:()=>true,alert:s=>alerts.push(s),FormData:MockFormData});
  return {node,alerts,saved:()=>JSON.parse(storage.get(key)),theme:()=>document.documentElement.dataset.theme,
-   click:dataset=>handlers.click({target:{closest:()=>({dataset})}}),submit:values=>handlers.submit({target:{id:'trade',values},preventDefault(){}})};
+   click:dataset=>handlers.click({target:{closest:()=>({dataset})}}),submit:(values,id='trade')=>handlers.submit({target:{id,values},preventDefault(){}})};
 }
 
 test('batch quick import reaches the original opening day and reports duplicates/errors',()=>{
@@ -91,4 +94,19 @@ test('clicking a calendar date opens a separate Daily Trade Review, preserving E
  assert.doesNotMatch(app.node('#ws-content').innerHTML,/id="quick-xm"/);
  app.click({edit:app.saved().trades[0].id});
  assert.match(app.node('#ws-content').innerHTML,/Edit trade/);
+});
+
+
+test('accounts and posted funding save through the app; net trades attach to the selected account',async()=>{
+ const app=boot();app.click({page:'Accounts'});
+ await app.submit({broker:'XM',name:'Demo forex',market:'Forex',currency:'USD',openingDate:'2026-08-01',initialCapital:'100'},'v2-account');
+ const a=app.saved().accounts[0];assert.equal(a.currency,'USD');
+ await app.submit({type:'deposit',accountId:a.id,at:'2026-08-02T09:30',amount:'50'},'v2-funding');
+ assert.equal(app.saved().ledger[0].amount,'50');
+ assert.match(app.node('#ws-content').innerHTML,/USD 150/);
+ app.click({page:'Daily journal'});app.node('[name="quick-account"]').value=a.id;app.node('[name="quick-pnl-basis"]').value='net';
+ app.node('#quick-xm').value=input('900005');app.click({action:'quick-import'});
+ assert.equal(app.saved().trades[0].accountId,a.id);
+ assert.equal(app.saved().trades[0].pnlBasis,'net');
+ app.click({page:'Accounts'});assert.match(app.node('#ws-content').innerHTML,/USD 160/);
 });
