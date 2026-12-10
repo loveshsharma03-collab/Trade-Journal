@@ -1,0 +1,77 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {runInNewContext} from 'node:vm';
+import {parseXM,parseXMTrades,findXMDuplicate} from '../docs/xm-parser.mjs';
+
+const source=readFileSync(new URL('../docs/workspace.mjs',import.meta.url),'utf8').replace(/^import .*\n/,'');
+const key='trade-workspace-v1';
+const input=(ticket,opened='03/08/26, 11:49:00')=>`Ticket: ${ticket}
+Instrument: XAUUSD
+Direction: Buy
+Amount: 0.01 Lot(s)
+Open Price: 2,000
+Close Price: 2,010
+Profit/Loss: $10.00
+Type: LIMIT
+Time Opened: ${opened}
+Time Closed: 03/08/26, 12:05:00`;
+
+function boot(){
+ const handlers={},storage=new Map(),nodes=new Map(),alerts=[];
+ const node=s=>{if(!nodes.has(s))nodes.set(s,{querySelector:node,addEventListener:(k,v)=>{handlers[k]=v},dataset:{},innerHTML:'',textContent:'',elements:{namedItem:()=>null},value:''});return nodes.get(s);};
+ const document={querySelector:node,documentElement:node('html')};
+ const localStorage={getItem:k=>storage.get(k)||null,setItem:(k,v)=>storage.set(k,v)};
+ class MockFormData{
+   constructor(form){this.values=form.values||{}}
+   [Symbol.iterator](){return Object.entries(this.values)[Symbol.iterator]()}
+   get(k){return this.values[k]??null}
+   getAll(k){return this.values[k]===undefined?[]:[this.values[k]]}
+ }
+ runInNewContext(source,{document,localStorage,parseXM,parseXMTrades,findXMDuplicate,crypto,confirm:()=>true,alert:s=>alerts.push(s),FormData:MockFormData});
+ return {node,alerts,saved:()=>JSON.parse(storage.get(key)),theme:()=>document.documentElement.dataset.theme,
+   click:dataset=>handlers.click({target:{closest:()=>({dataset})}}),submit:values=>handlers.submit({target:{id:'trade',values},preventDefault(){}})};
+}
+
+test('batch quick import reaches the original opening day and reports duplicates/errors',()=>{
+ const app=boot();
+ app.node('#quick-xm').value=[input('900001'),input('900002'),input('900003','31/02/26, 11:49:00')].join('\n');
+ app.click({action:'quick-import'});
+ assert.equal(app.saved().trades.length,2);
+ assert.match(app.node('#quick-status').textContent,/2 imported.*1 failed/);
+ assert.equal(app.saved().trades[0].date,'2026-08-03');
+ assert.equal(app.saved().trades[0].opened,'2026-08-03T11:49:00');
+ app.click({action:'quick-import'});
+ assert.match(app.node('#quick-status').textContent,/0 imported.*2 duplicate/);
+ assert.equal(app.saved().trades.length,2);
+});
+
+test('auto-fill opens an existing trade and preserves notes on edit; manual duplicate save is blocked',async()=>{
+ const app=boot();app.node('#quick-xm').value=input('900001');app.click({action:'quick-import'});
+ const trade=app.saved().trades[0];
+ const values={ticket:trade.ticket,date:trade.date,direction:trade.direction,symbol:trade.symbol,opened:trade.opened,closed:trade.closed,pnl:trade.pnl,Remarks:'Discipline note'};
+ app.click({edit:trade.id});await app.submit(values);
+ app.click({action:'new'});app.node('#xm-paste').value=input('900001');app.click({action:'xm-fill'});
+ assert.match(app.node('#xm-result').textContent,/matches a saved trade/);
+ assert.match(app.node('#ws-content').innerHTML,/Discipline note/);
+ app.click({action:'new'});await app.submit(values);
+ assert.match(app.node('#xm-result').textContent,/already saved/);
+ assert.equal(app.saved().trades.length,1);
+ assert.equal(app.saved().trades[0].Remarks,'Discipline note');
+ assert.equal(app.saved().trades[0].orderType,'LIMIT');
+});
+
+test('approved branding is rendered and the theme switch is in Settings only',()=>{
+ const app=boot();
+ assert.equal(app.theme(),'dark');
+ assert.doesNotMatch(app.node('#workspace').innerHTML,/data-action="theme"/);
+ assert.match(app.node('#workspace').innerHTML,/Maa ki choot aise kaam ki, jo roti na de shaam ki\./);
+ app.click({page:'Settings'});
+ assert.match(app.node('#ws-content').innerHTML,/lavdaasur-logo\.jpeg/);
+ assert.match(app.node('#ws-content').innerHTML,/data-action="theme"/);
+ app.click({action:'theme'});
+ assert.equal(app.theme(),'light');
+ app.click({page:'Dashboard'});
+ assert.doesNotMatch(app.node('#ws-content').innerHTML,/data-action="theme"/);
+ assert.doesNotMatch(app.node('#ws-content').innerHTML,/>Black<|>Gold<|>Profit<|>Loss</);
+});

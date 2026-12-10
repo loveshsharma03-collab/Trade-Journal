@@ -1,0 +1,20 @@
+
+/* Lavdaasur Journal v2 design tokens */
+:root{color-scheme:dark;--bg:#000;--panel:#171717;--line:#303030;--text:#fff;--muted:#999;--accent:#ffa31a;--profit:#22c55e;--loss:#ef4444;--break-even:#eab308;font-family:Arial,Helvetica,sans-serif}
+:root[data-theme="light"]{color-scheme:light;--bg:#f5f5f5;--panel:#fff;--line:#e0e0e0;--text:#111;--muted:#666;--accent:#ffa31a;--profit:#15803d;--loss:#dc2626;--break-even:#a16207}
+body{background:var(--bg);color:var(--text);font-family:Arial,Helvetica,sans-serif}
+#workspace .wordmark{grid-column:1/-1;color:var(--text);font-weight:800;margin-block:4px 16px}
+#workspace .wordmark b{background:var(--accent);color:#111;border-radius:7px;padding:4px;letter-spacing:-.04em}
+#workspace nav button{border:1px solid transparent;background:transparent;color:var(--text);transition:background-color .22s,border-color .22s}
+#workspace nav button:hover{border-color:var(--line)}
+#workspace nav button.active{background:#ffa31a22;color:#b65e00}
+:root[data-theme="dark"] #workspace nav button.active{color:var(--accent)}
+#workspace .positive{color:var(--profit)}#workspace .negative{color:var(--loss)}
+#workspace [data-action="new"],#workspace [data-action="quick-import"],#workspace button[type="submit"]{background:var(--accent);color:#111;border-color:var(--accent)}
+#workspace td,#workspace .calendar button{font-variant-numeric:tabular-nums}
+#workspace .journal-motto{color:var(--muted);font-size:.85rem;line-height:1.55}
+#workspace footer{margin-top:32px;border-top:1px solid var(--line);padding-top:14px}
+#workspace .official-logo{display:block;width:min(220px,100%);height:auto}
+#workspace .theme-toggle{color:var(--text)}
+#workspace :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+@media(prefers-reduced-motion:reduce){#workspace *{transition:none!important;animation:none!important}}
