@@ -52,11 +52,12 @@ export function reviewView({date,trades,accounts=[],ledger=[],filters={}}){
   let balances=null;
   if(account){try{balances=accountDaily(account,trades,ledger,date);}catch{}}
   const formatted=amount=>amount!=null?account.currency+' '+amount:account?'Not available':'Choose one broker account';
-  const dailyReturn=balances?.returnPercent!=null?balances.returnPercent.toFixed(2)+'% · '+balances.returnMethod:'Not available';
+  const tradingReturn=balances?.tradingReturnPercent!=null?balances.tradingReturnPercent.toFixed(2)+'%':'Not available';
+  const accountPerformance=balances?.accountPerformancePercent!=null?balances.accountPerformancePercent.toFixed(2)+'% · '+balances.accountPerformanceMethod:'Not available';
   return '<div class="tools"><button data-page="Calendar">Back to calendar</button><button data-action="new">Add trade</button></div>'+
     '<dl class="fields panel day-stats">'+stat('Date and day',descriptiveDate)+stat('Number of trades opened',opened.length)+
     stat('Trading instruments',unique([...opened,...settled].map(t=>t.symbol)).join(', ')||'—')+stat('Ending balance',formatted(balances?.endingBalance))+
-    stat('Starting balance',formatted(balances?.openingBalance))+'<div><dt>Net realized P&amp;L</dt><dd>'+totalsText(realized)+'</dd></div>'+stat('Daily account return',dailyReturn)+'</dl>'+
+    stat('Starting balance',formatted(balances?.openingBalance))+'<div><dt>Net realized P&amp;L</dt><dd>'+totalsText(realized)+'</dd></div>'+stat('Daily simple trading return',tradingReturn)+stat('Daily account performance after fees',accountPerformance)+'</dl>'+
     '<h2>Trades opened on this date</h2>'+(opened.length?opened.map((t,i)=>card(t,i)).join(''):'<p>No trades were opened on this date.</p>')+
     (carryIn.length?'<h2>Trades closed here, opened on another date</h2>'+carryIn.map((t,i)=>card(t,i,{carryIn:true})).join(''):'');
 }

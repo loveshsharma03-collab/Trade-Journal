@@ -51,8 +51,11 @@ export function analyticsView({trades,accounts,ledger=[],today,state,mode='Perfo
     balance='<section class="panel"><h2>Account balance &amp; cash flow</h2><p>Full account through '+e(through)+'. Trade-level filters do not change posted account totals.</p><dl class="fields day-stats">'+
       props('Initial capital',cash(a.initialCapital))+props('Starting balance',cash(summary?.openingBalance))+props('Ending balance',cash(summary?.endingBalance))+
       props('Deposits',cash(summary?.deposits))+props('Withdrawals',cash(summary?.withdrawals))+props('Separate charges',cash(summary?.separateCharges))+
-      props('Period account return',summary?.returnPercent!=null?num(summary.returnPercent)+'% · '+summary.returnMethod:none)+
-      props('Lifetime net trading P&L',cash(lifetime?.netTradingPnl))+props('Lifetime return',lifetime?.returnPercent!=null?num(lifetime.returnPercent)+'% · '+lifetime.returnMethod:none)+
+      props('Period simple trading return',summary?.tradingReturnPercent!=null?num(summary.tradingReturnPercent)+'%':none)+
+      props('Period account performance after fees',summary?.accountPerformancePercent!=null?num(summary.accountPerformancePercent)+'% · '+summary.accountPerformanceMethod:none)+
+      props('Lifetime net trading P&L',cash(lifetime?.netTradingPnl))+
+      props('Lifetime simple trading return',lifetime?.tradingReturnPercent!=null?num(lifetime.tradingReturnPercent)+'%':none)+
+      props('Lifetime account performance after fees',lifetime?.accountPerformancePercent!=null?num(lifetime.accountPerformancePercent)+'% · '+lifetime.accountPerformanceMethod:none)+
       props('Cash-flow-adjusted drawdown',cash(summary?.drawdown))+'</dl></section>';
   }
   return header+balance+(all.unknown?'<p>'+all.unknown+' closed trade(s) excluded from P&amp;L metrics because their currency or basis is unverified.</p>':'')+

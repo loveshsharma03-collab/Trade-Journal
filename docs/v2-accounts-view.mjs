@@ -48,7 +48,8 @@ export function accountsView({accounts=[],ledger=[],trades=[],today,selected='',
    '<p id="accounts-status" role="status"></p><dl class="panel fields day-stats">'+stat('Balance through '+today,money(summary?.endingBalance))+
    stat('Initial capital',money(a.initialCapital))+stat('Deposits',money(summary?.deposits))+stat('Withdrawals',money(summary?.withdrawals))+
    stat('Separate non-trading charges',money(summary?.separateCharges))+stat('Net invested capital',money(netInvested))+
-   stat('Net trading P&L',money(summary?.netTradingPnl))+stat('Return',summary?.returnPercent!=null?fNum(summary.returnPercent)+'% · '+summary.returnMethod:'Not available')+
+   stat('Net trading P&L',money(summary?.netTradingPnl))+stat('Simple trading return',summary?.tradingReturnPercent!=null?summary.tradingReturnPercent.toFixed(2)+'%':'Not available')+
+   stat('Account performance after fees',summary?.accountPerformancePercent!=null?summary.accountPerformancePercent.toFixed(2)+'% · '+summary.accountPerformanceMethod:'Not available')+
    stat('Currency',c)+stat('Leverage',a.leverage||'—')+stat('Opening date',a.openingDate)+'</dl>'+
    (summary?.unknownPnl?'<p>Some trades need a verified P&amp;L basis before a reliable balance can be calculated.</p>':'')+
     fundingForm(a)+create+'<label>Transaction history<select id="v2-history-type">'+options([['','All types'],['deposit','Deposits'],['withdrawal','Withdrawals'],['fee','Separate fees']],historyType)+'</select></label>'+

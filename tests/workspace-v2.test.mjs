@@ -125,3 +125,26 @@ test('analytics and goal controls work through the workspace with nine primary s
  app.click({goalId:g.id});assert.equal(app.saved().goals[0].done,true);
  app.click({page:'Reports'});assert.match(app.node('#ws-content').innerHTML,/Download CSV summary/);
 });
+
+test('Accounts, Daily Trade Review and Analytics label trading return and account performance separately',()=>{
+ const day='2026-12-03';
+ const a=makeAccount({broker:'XM',name:'Fictional',market:'Forex',currency:'USD',openingDate:day,initialCapital:'100'},'a');
+ const accounts=[a],trades=[{id:'x',accountId:a.id,symbol:'XAUUSD',currency:'USD',date:day,opened:day+'T11:10:00',closed:day+'T12:00:00',pnl:'10',pnlBasis:'net'}];
+ const fee=makeLedgerEntry({type:'fee',amount:'2',at:day+'T13:00'},a,'f');
+ const penny=makeLedgerEntry({type:'deposit',amount:'0.01',at:day+'T12:00'},a,'d');
+ const views=(ledger)=>[
+   accountsView({accounts,trades,ledger,today:day,selected:a.id}),
+   reviewView({date:day,accounts,trades,ledger,filters:{account:a.id}}),
+   analyticsView({accounts,trades,ledger,today:day,state:{period:'Custom',anchor:day,from:day,to:day,account:a.id,tab:'Overview'}})
+ ];
+ for(const html of views([fee])){
+   assert.match(html,/USD 108/);
+   assert.match(html,/simple trading return<\/(?:span|dt)><(?:strong|dd)>10(?:\.00)?%/i);
+   assert.match(html,/account performance after fees<\/(?:span|dt)><(?:strong|dd)>8(?:\.00)?%/i);
+ }
+ for(const html of views([fee,penny])){
+   assert.match(html,/USD 108\.01/);
+   assert.match(html,/simple trading return<\/(?:span|dt)><(?:strong|dd)>Not available/i);
+   assert.match(html,/account performance after fees<\/(?:span|dt)><(?:strong|dd)>8(?:\.00)?% · Modified Dietz/i);
+ }
+});

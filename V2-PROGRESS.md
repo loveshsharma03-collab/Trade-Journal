@@ -37,3 +37,7 @@
 - Added the nine requested primary sections; existing tools remain available under Settings or Trade Journal. Mobile primary navigation provides Home, Calendar, Journal, Analytics and More.
 - Period and filters operate on realized dates. Currency-separated metrics, strategy/instrument/session/behavior breakdowns, risk and grades, basic saved goals, and period CSV export work. Account balances and cash flows remain account-wide when trade-level filters are active.
 - Still pending: advanced dashboard customization, strategy management and versions, psychological diary and insights backend, richer report exports, and browser/device verification.
+
+## Click-through preview QA
+- Separates simple no-flow trading return from account performance after separate fees on Accounts, Daily Trade Review and Analytics. Without flows: 100 opening + 10 trade profit - 2 fee = 108 ending, 10% trading return, 8% account performance. A tiny deposit leaves account performance near 8% (Modified Dietz); the no-flow-only trading return is unavailable. Unknown basis and unavailable denominators do not produce a percentage.
+- Synthetic checks: 40 JavaScript and 2 MT5 Python tests. Chrome desktop smoke test imported two fictional XM trades, checked overnight close-date P&L and account fee details, verified analytics and read the CSV export. Chrome at 375 CSS pixels verified Calendar, Daily Trade Review, Accounts and Analytics navigation; fixed overflowing analysis tab labels. Real iPhone/Safari, private production sync, AI, and release approval are still pending.

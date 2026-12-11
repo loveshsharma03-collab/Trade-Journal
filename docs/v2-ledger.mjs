@@ -91,8 +91,9 @@ export function accountPeriod({currency,openingBalance,start,end,events=[]}){
     currency,openingBalance:displayAmount(balanceStart),endingBalance:unknown?null:displayAmount(ending),
     deposits:displayAmount(deposits),withdrawals:displayAmount(withdrawals),separateCharges:displayAmount(charges),
     netTradingPnl:unknown?null:displayAmount(pnl),unknownPnl:unknown,
-    returnMethod:externalCount?'Modified Dietz':'Simple trading return',
-    returnPercent:unknown?null:externalCount?pct((pnl-charges)*duration,balanceStart*duration+weighted):pct(pnl,balanceStart),
+    tradingReturnPercent:unknown||externalCount?null:pct(pnl,balanceStart),
+    accountPerformanceMethod:externalCount?'Modified Dietz':'Simple (no deposits or withdrawals)',
+    accountPerformancePercent:unknown?null:externalCount?pct((pnl-charges)*duration,balanceStart*duration+weighted):pct(pnl-charges,balanceStart),
     drawdown:unknown?null:displayAmount(drawdown),drawdownPercent:unknown||balanceStart<=0n?null:drawdownPct
   };
 }
